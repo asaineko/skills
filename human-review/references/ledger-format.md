@@ -1,132 +1,140 @@
-# Transcript and checklist ledger format
+# Review ledger format
 
 ## Contents
 
-1. Transcript entry
-2. Checklist header
-3. Review item
-4. Active module-batch round
-5. Review log
-6. Coverage audit
+1. Directory layout
+2. Transcript entry file
+3. Review header
+4. Section file
+5. Section brief
+6. Close file and coverage audit
+7. Legacy single-file ledgers
 
-## Transcript entry
+## Directory layout
 
-Append entries chronologically:
+```text
+.ai/reviews/<review-slug>/
+  review.md
+  sections/<SECTION-ID>.md
+  transcript/<YYYYMMDDTHHMMSSZ>-<event-slug>.md
+  close.md
+```
+
+- `<review-slug>`: lowercase branch name with `/` replaced by `-`.
+- `<SECTION-ID>`: short module prefix and number, such as `AUTH-01`.
+- Never create shared index, counter, or "current round" files; derive them from
+  the directory contents so parallel branches touch disjoint paths.
+
+## Transcript entry file
+
+One file per material event. Existing files are immutable.
 
 ```markdown
-## YYYY-MM-DD — Short event title
+# YYYY-MM-DD — Short event title
 
-### User message
+## User message
 
 > Verbatim prompt or answer
 
-### Actions
+## Actions
 
 - Read or changed concrete paths.
 - Record material implementation decisions, worker handoffs, and corrections.
 
-### Verification
+## Verification
 
 - `exact command`: passed, failed, or unavailable with a concise reason.
 ```
 
 Omit an empty verification heading.
 
-## Checklist header
+## Review header
+
+`review.md` is written once at the start. Do not put mutable state in it.
 
 ```markdown
-# Implementation Human Review Checklist
+# Implementation Human Review
 
-## Stored requests
+## Stored request
 
 > Verbatim triggering prompt
 
 ## Protocol
 
 - Owner: human reviewer
-- State: active
+- Slug: `<review-slug>`
 - Inventory basis: working tree at `<revision>` plus staged and untracked files
-- Last reconciled: `YYYY-MM-DD`
-- Current round: `R-NNN`
+- Known coverage limits: ...
+- Started: `YYYY-MM-DD`
 
-### State legend
+## Sections
 
-- `[ ]` + `pending`
-- `[ ]` + `awaiting-answer`
-- `[x]` + `approved`
-- `[ ]` + `changes-requested`
-- `[ ]` + `awaiting-re-review`
-- `[ ]` + `deferred`
-- `[ ]` + `not-applicable`
+Planned order (informational; section files hold state):
+`AUTH-01`, `AUTH-02`, `UI-01`
 ```
 
-Use textual state because a checkbox alone cannot distinguish every state.
+If scope grows, add a new section file rather than editing this list.
 
-## Review item
+## Section file
 
-Use stable IDs and concrete evidence:
-
-```markdown
-- [ ] `AUTH-SVC-001` — `createSession`
-  - State: `pending`
-  - Evidence: `src/auth/session.ts`
-  - Review: input validation, authorization, persistence, and errors
-  - Decision: —
-```
-
-Use one item per independently reviewable function, structure, interface,
-contract, or user-visible behavior. Parent items may orient but cannot be
-approved until every in-scope child has a terminal state.
-
-## Active module-batch round
-
-Keep exactly one active round:
+One file per section. Only the lead writes it.
 
 ```markdown
-## Active review round
+# AUTH-01 — Session creation
 
-### R-001 — Session creation slice (12 checks)
-
-- State: `awaiting-answer`
 - Asked: `YYYY-MM-DD`
-- Items: `AUTH-API-001` through `AUTH-API-004`, `AUTH-SVC-001` through
-  `AUTH-SVC-008`
-- Findings:
-
-  | Check          | State | Finding and evidence            |
-  | -------------- | ----- | ------------------------------- |
-  | `AUTH-API-001` | ready | Handler in `src/auth/route.ts`  |
-  | `AUTH-SVC-001` | ready | Service in `src/auth/session.ts` |
-
-- Question: Do you approve this module batch?
-- Evidence: `path`, `path`
+- Evidence: `src/auth/route.ts`, `src/auth/session.ts`
+- Brief: 2–4 lines of the last presented summary
 - Recommendation: ...
 - Tradeoffs: ...
-- User answer: awaiting
-- Agreed action: none
-- Action result: none
-- Verification: none
+
+## Checks
+
+- [ ] `AUTH-01.1` — `createSession` input validation and errors
+  - State: `awaiting-answer`
+  - Evidence: `src/auth/session.ts`
+- [x] `AUTH-01.2` — session cookie flags
+  - State: `approved`
+  - Evidence: `src/auth/route.ts`
+
+## Decision log
+
+| Date       | Answer (verbatim or short) | Agreed action | Result        |
+| ---------- | -------------------------- | ------------- | ------------- |
+| YYYY-MM-DD | approve except AUTH-01.1   | tighten check | see transcript |
 ```
 
-When resolved, move the data into the review log before opening another round.
+State values: `pending`, `awaiting-answer`, `approved`, `changes-requested`,
+`awaiting-re-review`, `deferred`, `not-applicable`. Use `[x]` only with
+`approved`. Do not store a section state: derive it from the checks (`approved`
+only when every in-scope check is `approved`, `deferred`, or `not-applicable`;
+otherwise the least-finished check state). This keeps a Git auto-merge from
+producing an approved section over a disputed check.
 
-## Review log
+Use one check per independently reviewable function, structure, interface,
+contract, or user-visible behavior. Checks stay in the file; do not print them
+unless the human asks to expand.
 
-Keep a compact navigation table, followed by details when needed:
+## Section brief
+
+Presented in the conversation, one section per turn, about 15 lines:
 
 ```markdown
-| Round   | Module / Items              | Result   | Date       |
-| ------- | --------------------------- | -------- | ---------- |
-| `R-001` | Session flow (`12 checks`)  | approved | YYYY-MM-DD |
+### AUTH-01 — Session creation (12 checks)
+
+- Changed: sessions now expire after 30 minutes and rotate on login.
+- Needs attention:
+  - Missing rate limit on `POST /session` (`src/auth/route.ts:41`).
+  - Error text echoes the raw username (`src/auth/session.ts:88`).
+- Recommendation: approve after adding the rate limit; the error text is safe to
+  defer.
+- Decision: approve / changes (name check IDs) / defer / expand.
 ```
 
-For changes, retain the original answer, agreed action, modified paths, command
-evidence, and re-review decision.
+## Close file and coverage audit
 
-## Coverage audit
-
-Before claiming completion, compare the checklist with the categories that are
-present in the change:
+Written once when every check is terminal. Compare the section files with the
+categories that are present in the change:
 
 - changed, staged, deleted, and untracked files;
 - production declarations, schemas, and exported behavior;
@@ -135,9 +143,13 @@ present in the change:
 - UI behavior, accessibility, and responsive states;
 - tests, fixtures, manifests, assets, scripts, deployment, and documentation.
 
-Record concrete counts where they are meaningful:
-
 ```markdown
+# Close
+
+| Section   | Result   | Checks | Date       |
+| --------- | -------- | ------ | ---------- |
+| `AUTH-01` | approved | 12     | YYYY-MM-DD |
+
 ## Coverage audit
 
 - Working-tree files represented: `N/N`
@@ -151,3 +163,17 @@ Record concrete counts where they are meaningful:
 ```
 
 Counts support evidence; they never replace checking the actual mappings.
+
+## Legacy single-file ledgers
+
+Older reviews may use `.ai/transcript.md` (chronological `## YYYY-MM-DD — Title`
+entries with `### User message`, `### Actions`, `### Verification`) and
+`.ai/checklist.md` (stored request, protocol, item list with `State:` lines, an
+active round, a review log table, and a coverage audit). Keep reading and
+writing them unchanged until the user asks to migrate. To migrate, split each
+transcript entry into a transcript file, map each checklist parent into a
+section file with its items as checks, and copy the review log into `close.md`.
+Do not delete the legacy files without explicit confirmation.
+
+These files are the ones that conflict in pull requests. Resolve markers using
+the rules in `SKILL.md` under "Resolve ledger conflicts".

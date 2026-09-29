@@ -1,4 +1,4 @@
 interface:
   display_name: "Human Review"
-  short_description: "Track structured implementation reviews"
-  default_prompt: "Use $human-review to build or continue a durable review checklist for these repository changes."
+  short_description: "Brief per-section reviews with conflict-free ledgers"
+  default_prompt: "Use $human-review to build or continue a durable, brief-per-section review of these repository changes."
