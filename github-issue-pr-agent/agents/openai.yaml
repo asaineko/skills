@@ -1,0 +1,7 @@
+interface:
+  display_name: "GitHub Issue & PR Agent"
+  short_description: "Continuous autonomous Issue/PR triage and implementation"
+  default_prompt: "Use $github-issue-pr-agent to start the continuous Issue/PR agent loop for this repository."
+
+policy:
+  allow_implicit_invocation: false

@@ -40,4 +40,5 @@ After explicit approval, commits must be signed off and follow
 - Use `git commit -s` so the `Signed-off-by:` trailer is present.
 - Use a lowercase imperative subject with no trailing period and a meaningful
   scope.
-- Do not add a `Co-authored-by:` trailer.
+- Never add a `Co-authored-by:` trailer except the `$agent-identity` defined
+  one.

@@ -11,11 +11,15 @@ Each top-level skill directory is independently usable:
 
 ```text
 skills/
-├── bootstrap-3/
-│   └── SKILL.md
-└── human-review/
-    └── SKILL.md
+├── <skill-name>/
+│   ├── SKILL.md
+│   ├── agents/openai.yaml   # optional interface metadata
+│   └── references/          # optional supporting files
+└── ...
 ```
+
+A skill that must never be invoked implicitly — only when named — sets
+`disable-model-invocation: true` in its frontmatter.
 
 Do not link this repository wholesale into every project. A project's available
 skills should be a deliberate, small set.
@@ -27,14 +31,14 @@ example, to make `bootstrap-3` available to `/path/to/project`:
 
 ```bash
 mkdir -p /path/to/project/.agents/skills
-ln -s /mnt/data/Projects/skills/bootstrap-3 \
+ln -s /path/to/skills-repo/bootstrap-3 \
   /path/to/project/.agents/skills/bootstrap-3
 ```
 
 Add another link only when that project needs it:
 
 ```bash
-ln -s /mnt/data/Projects/skills/human-review \
+ln -s /path/to/skills-repo/human-review \
   /path/to/project/.agents/skills/human-review
 ```
 
@@ -70,7 +74,7 @@ directory rather than linking this entire repository:
 
 ```bash
 mkdir -p ~/.codex/skills
-ln -s /mnt/data/Projects/skills/human-review ~/.codex/skills/human-review
+ln -s /path/to/skills-repo/human-review ~/.codex/skills/human-review
 ```
 
 A skill exposed this way is discoverable in every project. Project-local links
